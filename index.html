@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>eBay OAuth Callback</title>
+  <style>
+    body { font-family: -apple-system, sans-serif; background: #1a1a2e; color: #e0e0e0; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+    .card { background: #16213e; border: 1px solid #0f3460; border-radius: 12px; padding: 32px; max-width: 480px; text-align: center; }
+    h1 { font-size: 18px; margin: 0 0 16px; }
+    .status { font-size: 14px; color: #a0a0a0; margin: 12px 0; }
+    .success { color: #3fb950; }
+    .error { color: #f85149; }
+    .spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid #0f3460; border-top-color: #e94560; border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 8px; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    code { background: #0f3460; padding: 2px 8px; border-radius: 4px; font-size: 12px; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>TRAZYN - eBay Authorization</h1>
+    <div id="content">
+      <div class="status"><span class="spinner"></span> Redirecting to Pokedex...</div>
+    </div>
+  </div>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+    const error = params.get("error");
+    const errorDesc = params.get("error_description");
+    const content = document.getElementById("content");
+    const LOCAL_PORT = 3000;
+    const CALLBACK_PATH = "/api/ebay/callback";
+
+    if (error) {
+      content.innerHTML = `
+        <div class="status error">Authorization failed</div>
+        <p style="font-size:13px">${errorDesc || error}</p>
+      `;
+    } else if (code) {
+      const localUrl = "http://localhost:" + LOCAL_PORT + CALLBACK_PATH + "?code=" + encodeURIComponent(code);
+      window.location.href = localUrl;
+
+      // If redirect doesn't work (e.g. Pokedex not running), show manual fallback after 3s
+      setTimeout(function () {
+        content.innerHTML = `
+          <div class="status success">Authorization code received</div>
+          <p style="font-size:13px">Could not reach Pokedex on localhost:${LOCAL_PORT}. Copy this code manually:</p>
+          <p><code>${code}</code></p>
+          <p style="font-size:12px;color:#a0a0a0">Paste it into Pokedex Settings > eBay OAuth</p>
+        `;
+      }, 3000);
+    } else {
+      content.innerHTML = `
+        <div class="status error">No authorization code received</div>
+        <p style="font-size:13px">Try the eBay login flow again from Pokedex.</p>
+      `;
+    }
+  </script>
+</body>
+</html>
